@@ -39,5 +39,4 @@ clean:
 
 pg:
 	# export POSTGRESQL_URL='postgres://postgres:testtest@localhost:5432/test?sslmode=disable'
-	docker run --name pg -it --rm -p 5432:5432 -e POSTGRES_PASSWORD=testtest docker.io/postgres:18
-	docker exec pg psql -U postgres -c 'create database test;'
+	docker run --name pg -it --rm -p 5432:5432 -e POSTGRES_DB=test -e POSTGRES_PASSWORD=testtest docker.io/postgres:18
