@@ -84,13 +84,22 @@ func (h *Handler) PostUrl(c *gin.Context) {
 		return
 	}
 
+	ttl, err := time.ParseDuration(rq.Ttl)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid time to live",
+		})
+		return
+	}
+ 
 	ctx := context.Background()
+	createdAt := time.Now()
 	for i := 0; i < h.InsertAttempts; i++ {
 		arg := db.CreateUrlParams{
 			Code:      generateCode(h.DefaultLength),
 			Url:       rq.Url,
-			CreatedAt: time.Now(),
-			ExpiresAt: time.Now(),
+			CreatedAt: createdAt,
+			ExpiresAt: createdAt.Add(ttl),
 		}
 		err := h.Repo.CreateUrl(ctx, arg)
 		if err == nil {
