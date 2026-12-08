@@ -97,7 +97,7 @@ func (h *Handler) PostUrl(c *gin.Context) {
 	}
  
 	ctx := context.Background()
-	createdAt := time.Now()
+	createdAt := time.Now().UTC()
 	for i := 0; i < h.InsertAttempts; i++ {
 		arg := db.CreateUrlParams{
 			Code:      generateCode(h.DefaultLength),
@@ -124,6 +124,10 @@ func (h *Handler) retrieveCode(code string) (db.Shorturl, error) {
 	url, err := h.Repo.GetUrl(ctx, code)
 	if err != nil {
 		return db.Shorturl{}, fmt.Errorf("Code not in database: %w", err)
+	} else if time.Now().Compare(url.ExpiresAt) == 1 {
+		ctx := context.Background()
+		h.Repo.DeleteUrl(ctx, url.Code)
+		return db.Shorturl{}, fmt.Errorf("Code expired: %w", err)
 	}
 	return url, nil
 }
