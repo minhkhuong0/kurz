@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-export default(url='/') => {
+export default(url='') => {
   return axios.create({
     baseURL: url
   })

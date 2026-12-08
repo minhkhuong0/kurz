@@ -1,20 +1,31 @@
 <script setup lang="ts">
   import { ref } from 'vue';
   import apiUrl from'./services/api-url.ts'
+  import { AxiosError } from 'axios'
 
   const url = ref("")
   const code = ref("")
-  const origin = ref(window.location.origin)
+  const origin = window.location.origin
   const shortUrl = ref("")
+  const errMsg = ref("")
   async function shorten() {
     try {
       const response = await apiUrl.createCode(JSON.stringify({
         url: url.value
       }))
+      errMsg.value = ""
       code.value = response.data.code
-      shortUrl.value = origin.value + '/' + code.value
-    } catch (error) {
-      console.log(error)
+      shortUrl.value = origin + '/' + code.value
+    } catch (error ) {
+      if (error instanceof AxiosError) {
+        if (error.response?.data) {
+          errMsg.value = error.response.data.error
+        }
+        else {
+          errMsg.value = error.message
+        }
+      }
+      code.value = ""
     }
   }
 </script>
@@ -29,7 +40,10 @@
   </div>
   <div v-if="code" class="flex space-x-2 m-10 text-2xl text-white">
     <p>Short URL:</p>
-    <a :href="shortUrl" class="text-blue-300 hover:underline">{{ shortUrl }}</a>
+    <a :href="shortUrl" class="text-blue-300 hover:underline">{{ shortUrl.replace(/^https?\:\/\//i, "") }}</a>
+  </div>
+  <div v-if="errMsg" class="flex space-x-2 m-10 text-2xl text-red-800">
+    <p>{{ errMsg }}</p>
   </div>
 </template>
 

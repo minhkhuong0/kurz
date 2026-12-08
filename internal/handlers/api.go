@@ -8,6 +8,7 @@ import (
 	"log"
 	"math/rand"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -56,6 +57,17 @@ func (h *Handler) GetCode(c *gin.Context) {
 	c.IndentedJSON(http.StatusOK, url)
 }
 
+func validateUrl(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	if u.Scheme == "" || u.Host == "" {
+		return false
+	}
+	return true
+}
+
 func (h *Handler) PostUrl(c *gin.Context) {
 	var rq postUrlRequest
 	if err := c.BindJSON(&rq); err != nil {
@@ -64,6 +76,14 @@ func (h *Handler) PostUrl(c *gin.Context) {
 		})
 		return
 	}
+
+	if !validateUrl(rq.Url) {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Error parsing URL",
+		})
+		return
+	}
+
 	ctx := context.Background()
 	for i := 0; i < h.InsertAttempts; i++ {
 		arg := db.CreateUrlParams{
