@@ -84,12 +84,16 @@ func (h *Handler) PostUrl(c *gin.Context) {
 		return
 	}
 
-	ttl, err := time.ParseDuration(rq.Ttl)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "Invalid time to live",
-		})
-		return
+	ttl := time.Hour
+	if rq.Ttl != "" {
+		var err error
+		ttl, err = time.ParseDuration(rq.Ttl)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "Invalid time to live",
+			})
+			return
+		}
 	}
  
 	ctx := context.Background()
