@@ -95,28 +95,40 @@ func (h *Handler) PostUrl(c *gin.Context) {
 			return
 		}
 	}
- 
+
 	ctx := context.Background()
 	createdAt := time.Now().UTC()
 	for i := 0; i < h.InsertAttempts; i++ {
-		arg := db.CreateUrlParams{
-			Code:      generateCode(h.DefaultLength),
-			Url:       rq.Url,
-			CreatedAt: createdAt,
-			ExpiresAt: createdAt.Add(ttl),
-		}
-		err := h.Repo.CreateUrl(ctx, arg)
-		if err == nil {
-			c.IndentedJSON(http.StatusCreated, arg)
-			return
-		} else if i == h.InsertAttempts-1 {
-			c.IndentedJSON(http.StatusServiceUnavailable, gin.H{
-				"error": "Can't find free short code in database. Please try again.",
-			})
-			log.Printf("Error inserting to database: %v", err)
-			return
+		code := generateCode(h.DefaultLength)
+		_, err := h.retrieveCode(code)
+		if err != nil {
+			arg := db.CreateUrlParams{
+				Code:      code,
+				Url:       rq.Url,
+				CreatedAt: createdAt,
+				ExpiresAt: createdAt.Add(ttl),
+			}
+			err := h.Repo.CreateUrl(ctx, arg)
+			if err != nil {
+				log.Printf("Error inserting to database: %v", err)
+			} else {
+				c.IndentedJSON(http.StatusCreated, arg)
+				return
+			}
 		}
 	}
+	c.IndentedJSON(http.StatusServiceUnavailable, gin.H{
+		"error": "Can't find free short code in database. Please try again.",
+	})
+}
+
+func (h *Handler) expireCode(url db.Shorturl) bool {
+	if time.Now().Compare(url.ExpiresAt) == 1 {
+		ctx := context.Background()
+		h.Repo.DeleteUrl(ctx, url.Code)
+		return true
+	}
+	return false
 }
 
 func (h *Handler) retrieveCode(code string) (db.Shorturl, error) {
@@ -124,10 +136,8 @@ func (h *Handler) retrieveCode(code string) (db.Shorturl, error) {
 	url, err := h.Repo.GetUrl(ctx, code)
 	if err != nil {
 		return db.Shorturl{}, fmt.Errorf("Code not in database: %w", err)
-	} else if time.Now().Compare(url.ExpiresAt) == 1 {
-		ctx := context.Background()
-		h.Repo.DeleteUrl(ctx, url.Code)
-		return db.Shorturl{}, fmt.Errorf("Code expired: %w", err)
+	} else if h.expireCode(url) {
+		return db.Shorturl{}, fmt.Errorf("Code expired")
 	}
 	return url, nil
 }
