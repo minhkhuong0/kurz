@@ -1,11 +1,11 @@
-package db
+package postgres
 
 import (
 	"context"
 	"embed"
 	"errors"
 	"fmt"
-	"forge.nhmk.de/khuong/kurz/internal/repository"
+	"forge.nhmk.de/khuong/kurz/internal/db"
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
@@ -14,35 +14,13 @@ import (
 	"time"
 )
 
-type UrlRepository interface {
-	GetUrl(ctx context.Context, code string) (Shorturl, error)
-	CreateUrl(ctx context.Context, params CreateUrlParams) error
-	ListUrls(ctx context.Context) ([]Shorturl, error)
-	DeleteUrl(ctx context.Context, code string) error
-	Close()
-}
-
 type PostgresRepo struct {
-	*repository.Queries
+	*Queries
 	pool *pgxpool.Pool
-}
-
-type CreateUrlParams struct {
-	Code      string    `json:"code"`
-	Url       string    `json:"url"`
-	CreatedAt time.Time `json:"created_at"`
-	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (repo *PostgresRepo) Close() {
 	repo.pool.Close()
-}
-
-type Shorturl struct {
-	Code      string    `json:"code"`
-	Url       string    `json:"url"`
-	CreatedAt time.Time `json:"created_at"`
-	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func toTimestamp(t time.Time) pgtype.Timestamp {
@@ -59,8 +37,8 @@ func toTime(t pgtype.Timestamp) time.Time {
 	return time.Time{}
 }
 
-func toDbShorturl(pgUrl repository.Shorturl) Shorturl {
-	return Shorturl{
+func toDbShorturl(pgUrl Shorturl) db.Shorturl {
+	return db.Shorturl{
 		Code:      pgUrl.Code,
 		Url:       pgUrl.Url,
 		CreatedAt: toTime(pgUrl.CreatedAt),
@@ -68,16 +46,16 @@ func toDbShorturl(pgUrl repository.Shorturl) Shorturl {
 	}
 }
 
-func (repo *PostgresRepo) GetUrl(ctx context.Context, code string) (Shorturl, error) {
+func (repo *PostgresRepo) GetUrl(ctx context.Context, code string) (db.Shorturl, error) {
 	pgUrl, err := repo.Queries.GetUrl(ctx, code)
 	if err != nil {
-		return Shorturl{}, err
+		return db.Shorturl{}, err
 	}
 	return toDbShorturl(pgUrl), nil
 }
 
-func (repo *PostgresRepo) CreateUrl(ctx context.Context, arg CreateUrlParams) error {
-	err := repo.Queries.CreateUrl(ctx, repository.CreateUrlParams{
+func (repo *PostgresRepo) CreateUrl(ctx context.Context, arg db.CreateUrlParams) error {
+	err := repo.Queries.CreateUrl(ctx, CreateUrlParams{
 		Code:      arg.Code,
 		Url:       arg.Url,
 		CreatedAt: toTimestamp(arg.CreatedAt),
@@ -89,28 +67,28 @@ func (repo *PostgresRepo) CreateUrl(ctx context.Context, arg CreateUrlParams) er
 	return nil
 }
 
-func (repo *PostgresRepo) ListUrls(ctx context.Context) ([]Shorturl, error) {
+func (repo *PostgresRepo) ListUrls(ctx context.Context) ([]db.Shorturl, error) {
 	pgUrls, err := repo.Queries.ListUrls(ctx)
 	if err != nil {
-		return []Shorturl{}, err
+		return []db.Shorturl{}, err
 	}
-	urls := make([]Shorturl, 0, len(pgUrls))
+	urls := make([]db.Shorturl, 0, len(pgUrls))
 	for _, pgUrl := range pgUrls {
 		urls = append(urls, toDbShorturl(pgUrl))
 	}
 	return urls, nil
 }
 
-//go:embed postgres/migrations/*.sql
+//go:embed migrations/*.sql
 var fs embed.FS
 
-func NewRepository(connUrl string) (UrlRepository, error) {
+func NewRepository(connUrl string) (db.UrlRepository, error) {
 	pool, err := pgxpool.New(context.Background(), connUrl)
 	if err != nil {
 		return nil, fmt.Errorf("Can't establish a connection pool to the database %w", err)
 	}
 
-	d, err := iofs.New(fs, "postgres/migrations")
+	d, err := iofs.New(fs, "migrations")
 	if err != nil {
 		return nil, fmt.Errorf("Migration source error: %w", err)
 	}
@@ -126,7 +104,7 @@ func NewRepository(connUrl string) (UrlRepository, error) {
 	}
 
 	return &PostgresRepo{
-		Queries: repository.New(pool),
+		Queries: New(pool),
 		pool:    pool,
 	}, nil
 }

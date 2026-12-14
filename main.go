@@ -11,7 +11,7 @@ import (
 	"os"
 	"time"
 
-	"forge.nhmk.de/khuong/kurz/internal/db"
+	"forge.nhmk.de/khuong/kurz/internal/db/postgres"
 	"forge.nhmk.de/khuong/kurz/internal/handlers"
 	"github.com/gin-gonic/gin"
 )
@@ -68,7 +68,7 @@ func main() {
 
 	connUrl := os.Getenv("POSTGRESQL_URL")
 
-	repo, err := db.NewRepository(connUrl)
+	repo, err := postgres.NewRepository(connUrl)
 	if err != nil {
 		log.Fatalf("Can't start database: %v", err)
 	}
