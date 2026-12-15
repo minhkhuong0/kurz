@@ -54,7 +54,7 @@ func (repo *PostgresRepo) GetUrl(ctx context.Context, code string) (db.Shorturl,
 	return toDbShorturl(pgUrl), nil
 }
 
-func (repo *PostgresRepo) CreateUrl(ctx context.Context, arg db.CreateUrlParams) error {
+func (repo *PostgresRepo) CreateUrl(ctx context.Context, arg db.Shorturl) error {
 	err := repo.Queries.CreateUrl(ctx, CreateUrlParams{
 		Code:      arg.Code,
 		Url:       arg.Url,

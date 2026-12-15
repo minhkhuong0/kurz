@@ -86,7 +86,7 @@ func (h *Handler) PostUrl(c *gin.Context) {
 
 	ctx := context.Background()
 	for i := 0; i < h.InsertAttempts; i++ {
-		arg := db.CreateUrlParams{
+		arg := db.Shorturl{
 			Code:      generateCode(h.DefaultLength),
 			Url:       rq.Url,
 			CreatedAt: time.Now(),
