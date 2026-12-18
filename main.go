@@ -25,7 +25,7 @@ var (
 //go:embed frontend/dist
 var frontend embed.FS
 
-func route(h *handlers.Handler) {
+func SetupRouter(h *handlers.Handler) *gin.Engine {
 	rand.New(rand.NewSource(time.Now().UnixNano()))
 	router := gin.Default()
 	router.GET("/api/url", h.GetUrls)
@@ -49,7 +49,7 @@ func route(h *handlers.Handler) {
 
 	router.GET(":code", h.Redirect)
 
-	router.Run(":4392")
+	return router
 }
 
 func main() {
@@ -74,5 +74,6 @@ func main() {
 	}
 	defer repo.Close()
 
-	route(&handlers.Handler{Repo: repo, DefaultLength: 3, InsertAttempts: 3})
+	router := SetupRouter(&handlers.Handler{Repo: repo, DefaultLength: 3, InsertAttempts: 3})
+	router.Run(":4392")
 }
