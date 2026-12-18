@@ -1,4 +1,4 @@
-package router
+package handlers
 
 import (
 	"embed"
@@ -6,14 +6,12 @@ import (
 	"net/http"
 	"github.com/gin-gonic/gin"
 	"fmt"
-
-	"forge.nhmk.de/khuong/kurz/internal/handlers"
 )
 
 //go:embed frontend
 var frontend embed.FS
 
-func SetupRouter(h *handlers.Handler) (*gin.Engine, error) {
+func SetupRouter(h *Handler) (*gin.Engine, error) {
 	router := gin.Default()
 	router.GET("/api/url", h.GetUrls)
 	router.GET("/api/url/:code", h.GetCode)

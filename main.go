@@ -8,7 +8,6 @@ import (
 
 	"forge.nhmk.de/khuong/kurz/internal/db/postgres"
 	"forge.nhmk.de/khuong/kurz/internal/handlers"
-	"forge.nhmk.de/khuong/kurz/internal/router"
 )
 
 var (
@@ -39,7 +38,7 @@ func main() {
 	}
 	defer repo.Close()
 
-	router, err := router.SetupRouter(&handlers.Handler{Repo: repo, DefaultLength: 3, InsertAttempts: 3})
+	router, err := handlers.SetupRouter(&handlers.Handler{Repo: repo, DefaultLength: 3, InsertAttempts: 3})
 	if err != nil {
 		log.Fatalf("Can't setup router: %v", err)
 	}

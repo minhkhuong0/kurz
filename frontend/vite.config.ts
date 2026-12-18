@@ -18,7 +18,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: '../internal/router/frontend',
+    outDir: '../internal/handlers/frontend',
     emptyOutDir: true,
   }
 })
