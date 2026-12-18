@@ -35,11 +35,18 @@ func setupHandler(t *testing.T) (*Handler, []db.Shorturl) {
 	
 	repo := mock.NewRepository()
 	h := &Handler{ Repo: repo, DefaultLength: 3, InsertAttempts: 3 }
-	urls := []db.Shorturl {db.Shorturl{
-		Code: "abc", Url: "https://example.com",
-		CreatedAt: time.Now(), ExpiresAt: time.Now(),
-	}}
+	urls := []db.Shorturl {
+		{
+			Code: "aaa", Url: "https://nhmk.de",
+			CreatedAt: time.Now(), ExpiresAt: time.Now(),
+		},
+		{
+			Code: "abc", Url: "https://example.com",
+			CreatedAt: time.Now(), ExpiresAt: time.Now(),
+		},
+	}
 	repo.CreateUrl(context.Background(), urls[0])
+	repo.CreateUrl(context.Background(), urls[1])
 	return h, urls
 }
 
@@ -58,6 +65,8 @@ func TestRetrieveCode(t *testing.T) {
 	urlRes, err := h.retrieveCode("abc")
 	if err != nil || urls[0] != urlRes {
 		t.Errorf("Url not retrieved")
+	}
+	for url in urls {
 	}
 }
 
@@ -85,7 +94,7 @@ func TestRedirect(t *testing.T) {
 		if w.Code != tt.wantCode {
 			t.Errorf("Got status %d, expected %d", w.Code, tt.wantCode)
 		}
-		if w.Code == 301 {
+		if w.Code == http.StatusMovedPermanently {
 			location, _ := w.Result().Location()
 			locationStr := location.String()
 			if locationStr != tt.wantLocation {
