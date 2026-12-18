@@ -2,6 +2,7 @@ package handlers
 
 import (
     "testing"
+	"sort"
 	"encoding/json"
 	"context"
 	"time"
@@ -35,38 +36,48 @@ func setupHandler(t *testing.T) (*Handler, []db.Shorturl) {
 	
 	repo := mock.NewRepository()
 	h := &Handler{ Repo: repo, DefaultLength: 3, InsertAttempts: 3 }
+	now := time.Now().Round(time.Second)
 	urls := []db.Shorturl {
 		{
 			Code: "aaa", Url: "https://nhmk.de",
-			CreatedAt: time.Now(), ExpiresAt: time.Now(),
+			CreatedAt: now, ExpiresAt: now,
 		},
 		{
 			Code: "abc", Url: "https://example.com",
-			CreatedAt: time.Now(), ExpiresAt: time.Now(),
+			CreatedAt: now, ExpiresAt: now,
 		},
 	}
 	repo.CreateUrl(context.Background(), urls[0])
 	repo.CreateUrl(context.Background(), urls[1])
-	return h, urls
-}
-
-func TestRetrieveCodeError(t *testing.T) {
-	h, _ := setupHandler(t)
-
-	_, err := h.retrieveCode("test")
-	if err == nil {
-		t.Errorf("Retrieved non existent code %v:", err)
+	for _, url := range urls {
+		repo.CreateUrl(context.Background(), url)
 	}
+	return h, urls
 }
 
 func TestRetrieveCode(t *testing.T) {
 	h, urls := setupHandler(t)
 
-	urlRes, err := h.retrieveCode("abc")
-	if err != nil || urls[0] != urlRes {
-		t.Errorf("Url not retrieved")
+	type test struct {
+		code string
+		want bool
+		wantUrl string
 	}
-	for url in urls {
+	tests := make([]test, 0, len(urls))
+	for _, url := range urls {
+		tests = append(tests, test{ url.Code, true, url.Url })
+	}
+	tests = append(tests, test{ "fail", false, "" })
+	
+	for i, tt := range tests {
+		urlRes, err := h.retrieveCode(tt.code)
+		if !tt.want {
+			if err == nil {
+				t.Errorf("Expected to fail")
+			}
+		} else if urlRes != urls[i] {
+			t.Errorf("Expected %s, got %s", urlRes, urls[i])
+		}
 	}
 }
 
@@ -115,10 +126,22 @@ func TestGetUrls(t *testing.T) {
 	req, _ := http.NewRequest("GET", "/api/url", nil)
 	r.ServeHTTP(w, req)
 
-	wantJson, _ := json.Marshal(urls)
 	if w.Code != http.StatusOK {
 		t.Errorf("Got status %d, expected %d", w.Code, http.StatusOK)
-	} else if w.Body.String() != string(wantJson){
-		t.Errorf("Got body %s, expected %s", w.Body.String(), string(wantJson))
+	} else {
+		var urlsRes []db.Shorturl
+		json.Unmarshal(w.Body.Bytes(), &urlsRes)
+		sort.Slice(urlsRes, func(i, j int) bool {
+			return urlsRes[i].Code < urlsRes[j].Code
+		})
+		sort.Slice(urls, func(i, j int) bool {
+			return urls[i].Code < urls[j].Code
+		})
+		for i := range urlsRes {
+			if urlsRes[i] != urls[i] {
+				t.Errorf("Got body %s, expected %s", urlsRes, urls)
+				break
+			}
+		}
 	}
 }
