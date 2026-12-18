@@ -2,6 +2,7 @@ package handlers
 
 import (
     "testing"
+	"encoding/json"
 	"context"
 	"time"
 	"net/http"
@@ -29,17 +30,17 @@ func TestPostUrl(t *testing.T) {
 	
 }
 
-func setupHandler(t *testing.T) (*Handler, db.Shorturl) {
+func setupHandler(t *testing.T) (*Handler, []db.Shorturl) {
 	t.Helper()
 	
 	repo := mock.NewRepository()
 	h := &Handler{ Repo: repo, DefaultLength: 3, InsertAttempts: 3 }
-	url := db.Shorturl{
+	urls := []db.Shorturl {db.Shorturl{
 		Code: "abc", Url: "https://example.com",
 		CreatedAt: time.Now(), ExpiresAt: time.Now(),
-	}
-	repo.CreateUrl(context.Background(), url)
-	return h, url
+	}}
+	repo.CreateUrl(context.Background(), urls[0])
+	return h, urls
 }
 
 func TestRetrieveCodeError(t *testing.T) {
@@ -52,16 +53,16 @@ func TestRetrieveCodeError(t *testing.T) {
 }
 
 func TestRetrieveCode(t *testing.T) {
-	h, url := setupHandler(t)
+	h, urls := setupHandler(t)
 
 	urlRes, err := h.retrieveCode("abc")
-	if err != nil || url != urlRes {
+	if err != nil || urls[0] != urlRes {
 		t.Errorf("Url not retrieved")
 	}
 }
 
 func TestRedirect(t *testing.T) {
-	h, url := setupHandler(t)
+	h, urls := setupHandler(t)
 	r, err := SetupRouter(h)
 	if err != nil {
 		t.Error(err)
@@ -69,11 +70,11 @@ func TestRedirect(t *testing.T) {
 
 	tests := []struct {
 		code string
-		status int
-		url string
+		wantCode int
+		wantLocation string
 	}{
-		{ url.Code, 301, url.Url },
-		{ "test", 404, "" },
+		{ urls[0].Code, http.StatusMovedPermanently, urls[0].Url },
+		{ "test", http.StatusNotFound, "" },
 	}
 	
 	for _, tt := range tests {
@@ -81,15 +82,34 @@ func TestRedirect(t *testing.T) {
 		req, _ := http.NewRequest("GET", "/" + tt.code, nil)
 		r.ServeHTTP(w, req)
 
-		if w.Code != tt.status {
-			t.Errorf("Got status %d, expected %d", w.Code, tt.status)
+		if w.Code != tt.wantCode {
+			t.Errorf("Got status %d, expected %d", w.Code, tt.wantCode)
 		}
 		if w.Code == 301 {
 			location, _ := w.Result().Location()
 			locationStr := location.String()
-			if locationStr != tt.url {
-				t.Errorf("Got location %s, expected %s", locationStr, tt.url)
+			if locationStr != tt.wantLocation {
+				t.Errorf("Got location %s, expected %s", locationStr, tt.wantLocation)
 			}
 		}
+	}
+}
+
+func TestGetUrls(t *testing.T) {
+	h, urls := setupHandler(t)
+	r, err := SetupRouter(h)
+	if err != nil {
+		t.Error(err)
+	}
+
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/api/url", nil)
+	r.ServeHTTP(w, req)
+
+	wantJson, _ := json.Marshal(urls)
+	if w.Code != http.StatusOK {
+		t.Errorf("Got status %d, expected %d", w.Code, http.StatusOK)
+	} else if w.Body.String() != string(wantJson){
+		t.Errorf("Got body %s, expected %s", w.Body.String(), string(wantJson))
 	}
 }
