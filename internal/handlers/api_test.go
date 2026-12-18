@@ -2,7 +2,7 @@ package handlers
 
 import (
     "testing"
-	"sort"
+	"slices"
 	"encoding/json"
 	"context"
 	"time"
@@ -131,17 +131,8 @@ func TestGetUrls(t *testing.T) {
 	} else {
 		var urlsRes []db.Shorturl
 		json.Unmarshal(w.Body.Bytes(), &urlsRes)
-		sort.Slice(urlsRes, func(i, j int) bool {
-			return urlsRes[i].Code < urlsRes[j].Code
-		})
-		sort.Slice(urls, func(i, j int) bool {
-			return urls[i].Code < urls[j].Code
-		})
-		for i := range urlsRes {
-			if urlsRes[i] != urls[i] {
-				t.Errorf("Got body %s, expected %s", urlsRes, urls)
-				break
-			}
+		if !slices.Equal(urlsRes, urls) {
+			t.Errorf("Got body %s, expected %s", urlsRes, urls)
 		}
 	}
 }
