@@ -1,16 +1,16 @@
 package handlers
 
 import (
-    "testing"
-	"slices"
-	"encoding/json"
 	"context"
-	"time"
+	"encoding/json"
 	"net/http"
-    "net/http/httptest"
+	"net/http/httptest"
+	"slices"
+	"testing"
+	"time"
 
-	"forge.nhmk.de/khuong/kurz/internal/db/mock"
 	"forge.nhmk.de/khuong/kurz/internal/db"
+	"forge.nhmk.de/khuong/kurz/internal/db/mock"
 )
 
 func TestValidateValidUrl(t *testing.T) {
@@ -28,16 +28,16 @@ func TestValidateInvalidUrl(t *testing.T) {
 }
 
 func TestPostUrl(t *testing.T) {
-	
+
 }
 
 func setupHandler(t *testing.T) (*Handler, []db.Shorturl) {
 	t.Helper()
-	
+
 	repo := mock.NewRepository()
-	h := &Handler{ Repo: repo, DefaultLength: 3, InsertAttempts: 3 }
+	h := &Handler{Repo: repo, DefaultLength: 3, InsertAttempts: 3}
 	now := time.Now().Round(time.Second)
-	urls := []db.Shorturl {
+	urls := []db.Shorturl{
 		{
 			Code: "aaa", Url: "https://nhmk.de",
 			CreatedAt: now, ExpiresAt: now,
@@ -59,16 +59,16 @@ func TestRetrieveCode(t *testing.T) {
 	h, urls := setupHandler(t)
 
 	type test struct {
-		code string
-		want bool
+		code    string
+		want    bool
 		wantUrl string
 	}
 	tests := make([]test, 0, len(urls))
 	for _, url := range urls {
-		tests = append(tests, test{ url.Code, true, url.Url })
+		tests = append(tests, test{url.Code, true, url.Url})
 	}
-	tests = append(tests, test{ "fail", false, "" })
-	
+	tests = append(tests, test{"fail", false, ""})
+
 	for i, tt := range tests {
 		urlRes, err := h.retrieveCode(tt.code)
 		if !tt.want {
@@ -89,17 +89,17 @@ func TestRedirect(t *testing.T) {
 	}
 
 	tests := []struct {
-		code string
-		wantCode int
+		code         string
+		wantCode     int
 		wantLocation string
 	}{
-		{ urls[0].Code, http.StatusMovedPermanently, urls[0].Url },
-		{ "test", http.StatusNotFound, "" },
+		{urls[0].Code, http.StatusMovedPermanently, urls[0].Url},
+		{"test", http.StatusNotFound, ""},
 	}
-	
+
 	for _, tt := range tests {
 		w := httptest.NewRecorder()
-		req, _ := http.NewRequest("GET", "/" + tt.code, nil)
+		req, _ := http.NewRequest("GET", "/"+tt.code, nil)
 		r.ServeHTTP(w, req)
 
 		if w.Code != tt.wantCode {

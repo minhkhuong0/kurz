@@ -2,10 +2,10 @@ package handlers
 
 import (
 	"embed"
+	"fmt"
+	"github.com/gin-gonic/gin"
 	"io/fs"
 	"net/http"
-	"github.com/gin-gonic/gin"
-	"fmt"
 )
 
 //go:embed frontend
