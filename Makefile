@@ -35,7 +35,7 @@ fmt:
 	gofmt -w .
 
 clean:
-	rm -r bin frontend/dist
+	rm -r bin internal/handlers/frontend
 
 pg:
 	# export POSTGRESQL_URL='postgres://postgres:testtest@localhost:5432/test?sslmode=disable'

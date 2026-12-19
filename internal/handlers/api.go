@@ -38,13 +38,13 @@ func (h *Handler) GetUrls(c *gin.Context) {
 	ctx := context.Background()
 	urls, err := h.Repo.ListUrls(ctx)
 	if err != nil {
-		c.IndentedJSON(http.StatusInternalServerError, gin.H{
+		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": "Internal database error",
 		})
 		log.Printf("Error getting urls from database: %v", err)
 		return
 	}
-	c.IndentedJSON(http.StatusOK, urls)
+	c.JSON(http.StatusOK, urls)
 }
 
 func (h *Handler) GetCode(c *gin.Context) {
@@ -54,7 +54,7 @@ func (h *Handler) GetCode(c *gin.Context) {
 		c.String(http.StatusNotFound, "404 code not found\n")
 		return
 	}
-	c.IndentedJSON(http.StatusOK, url)
+	c.JSON(http.StatusOK, url)
 }
 
 func validateUrl(raw string) bool {
@@ -94,10 +94,10 @@ func (h *Handler) PostUrl(c *gin.Context) {
 		}
 		err := h.Repo.CreateUrl(ctx, arg)
 		if err == nil {
-			c.IndentedJSON(http.StatusCreated, arg)
+			c.JSON(http.StatusCreated, arg)
 			return
 		} else if i == h.InsertAttempts-1 {
-			c.IndentedJSON(http.StatusServiceUnavailable, gin.H{
+			c.JSON(http.StatusServiceUnavailable, gin.H{
 				"error": "Can't find free short code in database. Please try again.",
 			})
 			log.Printf("Error inserting to database: %v", err)

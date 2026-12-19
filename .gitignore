@@ -7,7 +7,6 @@
 !go.mod
 !*.sql
 !*.yaml
-!*.html
 
 !frontend/**
 
