@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"forge.nhmk.de/khuong/kurz/internal/db"
-	"forge.nhmk.de/khuong/kurz/internal/db/mock"
 )
 
 func TestValidateValidUrl(t *testing.T) {
@@ -34,7 +33,7 @@ func TestPostUrl(t *testing.T) {
 func setupHandler(t *testing.T) (*Handler, []db.Shorturl) {
 	t.Helper()
 
-	repo := mock.NewRepository()
+	repo := NewRepository()
 	h := &Handler{Repo: repo, DefaultLength: 3, InsertAttempts: 3}
 	now := time.Now().Round(time.Second)
 	urls := []db.Shorturl{
