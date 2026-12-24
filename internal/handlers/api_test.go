@@ -35,7 +35,7 @@ func setupHandler(t *testing.T) (*Handler, []db.Shorturl) {
 
 	repo := NewRepository()
 	h := &Handler{Repo: repo, DefaultLength: 3, InsertAttempts: 3}
-	now := time.Now().Round(time.Second)
+	now := time.Now().Round(time.Second).UTC()
 	urls := []db.Shorturl{
 		{
 			Code: "aaa", Url: "https://nhmk.de",

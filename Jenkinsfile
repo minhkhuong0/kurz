@@ -44,7 +44,7 @@ pipeline {
   }
 
   stages {
-    stage('Check go formatting') {
+    stage('Test backend') {
       steps {
         container('golang') {
           sh '''
@@ -58,6 +58,11 @@ pipeline {
             else
               echo "Code is correctly formatted."
             fi
+          '''
+          sh '''
+            mkdir internal/handlers/frontend/
+            touch internal/handlers/frontend/index.html
+            go test ./internal/handlers -cover
           '''
         }
       }
