@@ -39,11 +39,11 @@ func setupHandler(t *testing.T) (*Handler, []db.Shorturl) {
 	urls := []db.Shorturl{
 		{
 			Code: "aaa", Url: "https://nhmk.de",
-			CreatedAt: now, ExpiresAt: now,
+			CreatedAt: now, ExpiresAt: now.Add(time.Hour),
 		},
 		{
 			Code: "abc", Url: "https://example.com",
-			CreatedAt: now, ExpiresAt: now,
+			CreatedAt: now, ExpiresAt: now.Add(time.Hour),
 		},
 	}
 	repo.CreateUrl(context.Background(), urls[0])
